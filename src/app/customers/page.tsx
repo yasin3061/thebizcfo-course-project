@@ -12,7 +12,7 @@ export default function CustomersPage() {
       <div className="page-heading">
         <h1>Customers</h1>
         <Link href="/customers/new" className="button">
-          New customer
+          + New customer
         </Link>
       </div>
       {customers.length === 0 ? (
