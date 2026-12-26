@@ -26,7 +26,7 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
       <div className="page-heading">
         <h1>Expenses</h1>
         <Link href="/expenses/new" className="button">
-          New expense
+          New expence
         </Link>
       </div>
       {months.length === 0 ? (

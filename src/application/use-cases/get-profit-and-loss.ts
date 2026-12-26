@@ -21,7 +21,7 @@ export interface ProfitAndLoss {
 export function getProfitAndLoss(app: AppContext, period: Period): ProfitAndLoss {
   checkPeriod(period);
   return app.transactions.run((repositories) => {
-    const balances = loadAccountBalances(repositories, period);
+    const balances = loadAccountBalances(repositories, { to: period.to });
     const income = balances.filter((account) => account.type === "Income");
     const expenses = balances.filter((account) => account.type === "Expense");
     const totalIncome = Money.sum(income.map((account) => account.balance));

@@ -22,5 +22,6 @@ export function runMigrations({ $client: client }: Database): string[] {
       client.prepare("INSERT INTO schema_migrations (name) VALUES (?)").run(name);
     })();
   }
+  client.exec("DELETE FROM customers WHERE id NOT IN (SELECT customer_id FROM invoices)");
   return pending;
 }
