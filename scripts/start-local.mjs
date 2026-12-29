@@ -1,19 +1,38 @@
 // `start.bat` runs this: it installs the packages, brings the database up to date, fills a new one
-// with sample data, starts the app and opens it in the browser. Every step is safe to run again and
-// keeps the data.
+// with sample data, builds the app, starts it and opens it in the browser. Every step is safe to run
+// again and keeps the data. The build makes every page open fast, and is skipped when the code hasn't
+// changed since the last one. Code changes only show after a restart: `pnpm dev` shows them live.
 import { spawn, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { connect } from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const NEXT_CLI = path.join(ROOT, "node_modules", "next", "dist", "bin", "next");
+// Everything the build is made from. Add a file or folder here if the build starts to depend on it.
+const BUILD_INPUTS = [
+  "src",
+  "public",
+  "package.json",
+  "pnpm-lock.yaml",
+  "next.config.ts",
+  "tsconfig.json",
+  ".env",
+  ".env.local",
+  ".env.production",
+  ".env.production.local",
+];
+const BUILD_ID_FILE = path.join(ROOT, ".next", "BUILD_ID");
+// Says which code the last build was made from, and which build that was.
+const BUILD_STAMP_FILE = path.join(ROOT, ".next", "start-local-build.json");
 const PORT = Number(process.env.PORT || 3000);
 const URL_TO_OPEN = `http://localhost:${PORT}`;
 // How this script recognises its own app on the port. The name is set in `src/app/layout.tsx`, and
 // `scripts/check.ps1` looks for it too: change all three together.
 const APP_MARK = 'name="application-name" content="finance-tracker"';
-// The first page is compiled when it is first asked for, which can be slow on an old laptop.
+// The app is already built, so this is only for a very slow laptop.
 const READY_TIMEOUT_MS = 180_000;
 const wantsBrowser = !process.argv.includes("--no-browser");
 
@@ -28,6 +47,51 @@ function step(title) {
 function run(what, command) {
   const result = spawnSync(command, { cwd: ROOT, stdio: "inherit", shell: true });
   if (result.status !== 0) throw new StartError(`${what} failed. Read the message above.`);
+}
+
+/** The files at `input`, a path from the root. None when it doesn't exist. */
+function filesAt(input) {
+  const fullPath = path.join(ROOT, input);
+  if (!existsSync(fullPath)) return [];
+  if (!statSync(fullPath).isDirectory()) return [input];
+  return readdirSync(fullPath).flatMap((name) => filesAt(`${input}/${name}`));
+}
+
+/** Changes whenever a file the build is made from is edited, added, renamed or deleted. */
+function hashBuildInputs() {
+  const hash = createHash("sha256");
+  for (const file of BUILD_INPUTS.flatMap(filesAt).sort()) {
+    const content = readFileSync(path.join(ROOT, file));
+    hash.update(`${file}\0${content.length}\0`).update(content);
+  }
+  return hash.digest("hex");
+}
+
+/** The build ID is part of the stamp, so a build made by `pnpm build` is never mistaken for ours. */
+function stampFor(inputsHash) {
+  return JSON.stringify({ inputsHash, buildId: readFileSync(BUILD_ID_FILE, "utf8") });
+}
+
+function isBuildCurrent(inputsHash) {
+  try {
+    return readFileSync(BUILD_STAMP_FILE, "utf8") === stampFor(inputsHash);
+  } catch {
+    return false;
+  }
+}
+
+/** Builds the app, unless the last build was made from the same code. */
+function buildIfChanged() {
+  // Taken before the build, so an edit made while it runs leads to a new build next time.
+  const inputsHash = hashBuildInputs();
+  if (isBuildCurrent(inputsHash)) {
+    console.log("The code hasn't changed since the last build, so that one is used.");
+    return;
+  }
+  // A build that fails halfway must not look finished.
+  rmSync(BUILD_STAMP_FILE, { force: true });
+  run("Building the app", "pnpm build");
+  writeFileSync(BUILD_STAMP_FILE, stampFor(inputsHash));
 }
 
 async function isAppAnswering() {
@@ -65,7 +129,7 @@ function openBrowser() {
 /** Starts the app and returns a promise that settles when the app stops. */
 function startApp() {
   // Only this PC can open the app, so Windows Firewall has nothing to ask about.
-  const args = [NEXT_CLI, "dev", "--hostname", "localhost", "--port", String(PORT)];
+  const args = [NEXT_CLI, "start", "--hostname", "localhost", "--port", String(PORT)];
   const app = spawn(process.execPath, args, { cwd: ROOT, stdio: "inherit" });
   let isStopping = false;
   // Ctrl+C reaches the app too: wait for it to stop instead of leaving it behind.
@@ -115,6 +179,9 @@ async function main() {
   step("Preparing the database");
   run("Preparing the database", "pnpm db:migrate");
   run("Adding the sample data", "pnpm db:seed");
+
+  step("Building the app (this can take a few minutes when the code has changed)");
+  buildIfChanged();
 
   step("Starting the app");
   let isStopped = false;
