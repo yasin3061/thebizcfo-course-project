@@ -18,17 +18,22 @@ Invoices, expenses and a double-entry ledger for one small Indian business. Sing
 
 ## Checks
 
-A change is done when all of these pass. They are independent, so run them at the same time:
+A change is done when these pass. They are independent, so run them at the same time:
 
-`pnpm typecheck` · `pnpm lint` · `pnpm format:check` · `pnpm test` · `pnpm test:integration`
+`pnpm typecheck` · `pnpm lint` · `pnpm format:check`
 
-- `pnpm test` runs only the unit tests. Use cases are covered by `pnpm test:integration`.
-- After changing a screen, also run `pnpm test:smoke`. It builds the app and uses its own port and database.
+**Tests run only when the person asks for them.** When a change is finished without them, say that tests weren't run and name the ones that cover it:
+
+- `pnpm test`: unit tests only.
+- `pnpm test:integration`: use cases and the database.
+- `pnpm test:smoke`: screens. It builds the app and uses its own port and database.
+
+Commit, push and merge straight away when asked, without running checks or tests first.
 
 ## Gotchas
 
 - `var/finance-tracker.db` holds the owner's data, and `pnpm db:reset` deletes it. For experiments, set `DATABASE_FILE` to another path under `var/`.
 - GST rates and expense categories are listed in `src/domain` and repeated in SQL. Adding one also takes a migration; `tests/integration/domain-lists.test.ts` fails until there is one.
 - Migrations run once, tracked by file name. Change the schema with a new numbered file in `migrations/`, and update `src/infrastructure/db/schema.ts` to match.
-- Rebuilding a table in a migration (the only way to change a `CHECK`) can silently delete rows: dropping `invoices` cascades to `invoice_lines`, and foreign keys can't be switched off inside the runner's transaction. Test such a migration on a database with data and compare row counts.
+- Rebuilding a table in a migration (the only way to change a `CHECK`) can silently delete rows: dropping `invoices` cascades to `invoice_lines`, and foreign keys can't be switched off inside the runner's transaction. Try such a migration on a copy of a database with data and compare row counts.
 - `start.bat` serves a production build, so code changes show only after a restart. `pnpm dev` shows them live.
