@@ -23,7 +23,7 @@ it("drafts an invoice, with the amounts on each line and in total", () => {
     number: null,
     paidOn: null,
     issueDate: "2026-01-10",
-    customer: { name: "Sharma Traders" },
+    billTo: { name: "Sharma Traders" },
   });
   expect(
     invoice.lines.map(({ description, amounts: { taxable, cgst, sgst, total } }) =>
@@ -68,11 +68,11 @@ it("edits a draft, replacing its lines, and leaves other drafts alone", () => {
   updateDraftInvoice(app, id, draftFor(verma, { dueDate: "2026-03-01", lines: [discountedTiles] }));
 
   const edited = getInvoice(app, id);
-  expect(edited.customer.name).toBe("Verma Stores");
+  expect(edited.billTo.name).toBe("Verma Stores");
   expect(edited.dueDate).toBe("2026-03-01");
   expect(edited.lines.map((line) => line.description)).toEqual(["Tiles"]);
   expect(getInvoice(app, other.id).lines).toHaveLength(1);
-  expect(getInvoice(app, other.id).customer.name).toBe("Sharma Traders");
+  expect(getInvoice(app, other.id).billTo.name).toBe("Sharma Traders");
 });
 
 it("deletes a draft", () => {

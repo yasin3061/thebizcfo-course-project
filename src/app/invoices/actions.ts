@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { resultOrProblems } from "@/app/_components/result-or-problems";
+import { resultOrProblems } from "@/app/_components/use-case-outcome";
 import { getApp } from "@/app/_composition/app";
 import { createDraftInvoice } from "@/application/use-cases/create-draft-invoice";
 import { deleteDraftInvoice } from "@/application/use-cases/delete-draft-invoice";

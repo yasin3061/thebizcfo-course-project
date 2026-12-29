@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { startTransition, useActionState, useState, type FormEvent } from "react";
+import { startTransition, useActionState, useRef, useState, type FormEvent } from "react";
 import { Field } from "@/app/_components/field";
+import { FormProblem } from "@/app/_components/form-problem";
 import { GstRateOptions } from "@/app/_components/gst-rate-options";
 import { isDate } from "@/domain/dates";
 import type { Problems } from "@/domain/errors";
@@ -19,6 +20,17 @@ interface InvoiceFormProps {
 
 type LineValues = InvoiceFormValues["lines"][number];
 
+/** The form while it is open. Each line has a key that stays with it when others are removed. */
+interface OpenForm extends Omit<InvoiceFormValues, "lines"> {
+  readonly lines: readonly { readonly key: number; readonly values: LineValues }[];
+}
+
+/** What came of the last save. Problems name a line by its place then, which `lineKeys` gives. */
+interface SaveOutcome {
+  readonly problems: Problems;
+  readonly lineKeys: readonly number[];
+}
+
 const LINE_BOXES = [
   { field: "description", label: "Description" },
   { field: "quantity", label: "Quantity" },
@@ -32,14 +44,31 @@ export function InvoiceForm({
   customers,
   cancelHref,
 }: InvoiceFormProps) {
-  const [problems, submit, isSaving] = useActionState(action, {});
-  const [values, setValues] = useState(savedValues);
+  const [{ problems, lineKeys }, submit, isSaving] = useActionState(
+    async (previous: SaveOutcome, { lines, ...rest }: OpenForm): Promise<SaveOutcome> => ({
+      problems: await action(previous.problems, {
+        ...rest,
+        lines: lines.map((line) => line.values),
+      }),
+      lineKeys: lines.map((line) => line.key),
+    }),
+    { problems: {}, lineKeys: [] },
+  );
+  const [values, setValues] = useState<OpenForm>({
+    ...savedValues,
+    lines: savedValues.lines.map((line, index) => ({ key: index, values: line })),
+  });
+  const nextKey = useRef(savedValues.lines.length);
 
-  const change = (changes: Partial<InvoiceFormValues>) => setValues({ ...values, ...changes });
-  const changeLine = (index: number, changes: Partial<LineValues>) =>
+  const change = (changes: Partial<OpenForm>) => setValues({ ...values, ...changes });
+  const changeLine = (key: number, changes: Partial<LineValues>) =>
     change({
-      lines: values.lines.map((line, at) => (at === index ? { ...line, ...changes } : line)),
+      lines: values.lines.map((line) =>
+        line.key === key ? { key, values: { ...line.values, ...changes } } : line,
+      ),
     });
+  const problemWith = (key: number, field: keyof LineValues) =>
+    problems[`lines.${lineKeys.indexOf(key)}.${field}`];
 
   /** The due date moves along with the issue date, until the owner picks another one. */
   function changeIssueDate(issueDate: string) {
@@ -56,11 +85,7 @@ export function InvoiceForm({
 
   return (
     <form onSubmit={save} className="wide">
-      {problems.status && (
-        <p className="problem" role="alert">
-          {problems.status}
-        </p>
-      )}
+      <FormProblem problem={problems.status} />
       <div className="field-row">
         <Field name="customerId" label="Customer" problem={problems.customerId}>
           {(box) => (
@@ -101,15 +126,15 @@ export function InvoiceForm({
       </div>
 
       <h2>Lines</h2>
-      {values.lines.map((line, index) => (
-        <fieldset key={index} className="line-row">
+      {values.lines.map(({ key, values: line }, index) => (
+        <fieldset key={key} className="line-row">
           <legend>Line {index + 1}</legend>
           {LINE_BOXES.map(({ field, label }) => (
             <Field
               key={field}
               name={`lines.${index}.${field}`}
               label={label}
-              problem={problems[`lines.${index}.${field}`]}
+              problem={problemWith(key, field)}
             >
               {(box) => (
                 <input
@@ -117,7 +142,7 @@ export function InvoiceForm({
                   inputMode={field === "description" ? "text" : "decimal"}
                   {...box}
                   value={line[field]}
-                  onChange={(event) => changeLine(index, { [field]: event.target.value })}
+                  onChange={(event) => changeLine(key, { [field]: event.target.value })}
                 />
               )}
             </Field>
@@ -125,13 +150,13 @@ export function InvoiceForm({
           <Field
             name={`lines.${index}.gstRate`}
             label="GST rate"
-            problem={problems[`lines.${index}.gstRate`]}
+            problem={problemWith(key, "gstRate")}
           >
             {(box) => (
               <select
                 {...box}
                 value={line.gstRate}
-                onChange={(event) => changeLine(index, { gstRate: event.target.value })}
+                onChange={(event) => changeLine(key, { gstRate: event.target.value })}
               >
                 <GstRateOptions />
               </select>
@@ -141,7 +166,7 @@ export function InvoiceForm({
             type="button"
             className="button-secondary"
             aria-label={`Remove line ${index + 1}`}
-            onClick={() => change({ lines: values.lines.filter((_line, at) => at !== index) })}
+            onClick={() => change({ lines: values.lines.filter((other) => other.key !== key) })}
           >
             Remove
           </button>
@@ -150,7 +175,9 @@ export function InvoiceForm({
       <button
         type="button"
         className="button-secondary"
-        onClick={() => change({ lines: [...values.lines, emptyLine] })}
+        onClick={() =>
+          change({ lines: [...values.lines, { key: nextKey.current++, values: emptyLine }] })
+        }
       >
         Add line
       </button>

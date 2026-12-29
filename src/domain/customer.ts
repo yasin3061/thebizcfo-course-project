@@ -14,6 +14,11 @@ export interface Customer extends CustomerDetails {
   readonly id: number;
 }
 
+/** A customer's details, without which customer it is. */
+export function detailsOf({ name, email, phone, address, gstin }: Customer): CustomerDetails {
+  return { name, email, phone, address, gstin };
+}
+
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**

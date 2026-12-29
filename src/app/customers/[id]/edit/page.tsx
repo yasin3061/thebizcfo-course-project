@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { loadOrNotFound } from "@/app/_components/load-or-not-found";
+import { loadOrNotFound } from "@/app/_components/use-case-outcome";
 import { updateCustomerAction } from "@/app/customers/actions";
 import { CustomerForm } from "@/app/customers/customer-form";
 import { getCustomer } from "@/application/use-cases/get-customer";

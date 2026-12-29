@@ -1,4 +1,4 @@
-import { csvResponse } from "@/app/_components/csv-response";
+import { csvResponse } from "@/app/_components/use-case-outcome";
 import { getApp } from "@/app/_composition/app";
 import { exportProfitAndLossCsv } from "@/application/use-cases/export-profit-and-loss-csv";
 

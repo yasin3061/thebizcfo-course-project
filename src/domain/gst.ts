@@ -9,6 +9,11 @@ export function isGstRate(text: string): text is GstRate {
   return (GST_RATES as readonly string[]).includes(text);
 }
 
+const anyRate = new Intl.ListFormat("en-GB", { type: "disjunction" }).format(GST_RATES);
+
+/** What to tell the owner when a GST rate isn't one of them. */
+export const GST_RATE_PROBLEM = `Choose a GST rate: ${anyRate}.`;
+
 /** What is sold on one line. The numbers are text, as everywhere in our money maths. */
 export interface LineInput {
   readonly quantity: string;

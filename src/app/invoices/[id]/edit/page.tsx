@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { loadOrNotFound } from "@/app/_components/load-or-not-found";
+import { loadOrNotFound } from "@/app/_components/use-case-outcome";
 import { updateInvoiceAction } from "@/app/invoices/actions";
 import { InvoiceForm } from "@/app/invoices/invoice-form";
 import { getInvoiceToEdit } from "@/application/use-cases/get-invoice-to-edit";

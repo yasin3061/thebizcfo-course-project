@@ -14,6 +14,6 @@ export function findCustomer({ customers }: Repositories, id: number): Customer 
 /** @throws NotFoundError when there is no such invoice. */
 export function findInvoice({ invoices }: Repositories, id: number): Invoice {
   const invoice = invoices.find(id);
-  if (!invoice) throw new NotFoundError("This invoice doesn't exist.");
+  if (!invoice) throw new NotFoundError("This invoice doesn't exist. It may have been deleted.");
   return invoice;
 }

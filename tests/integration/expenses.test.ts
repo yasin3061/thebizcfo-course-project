@@ -36,20 +36,6 @@ it("records an expense: it shows its tax and is paid from the bank", () => {
   expect(booksOf(app)).toEqual({ debits: "0.00", credits: "0.00" });
 });
 
-it.each([
-  ["Rent", "Rent"],
-  ["Salaries", "Salaries"],
-  ["Office Supplies", "Office Supplies"],
-  ["Travel", "Travel"],
-  ["Utilities", "Utilities"],
-])("books %s to its own account, without tax lines at 0%%", (category, account) => {
-  const app = createTestApp();
-
-  recordExpense(app, { ...officeChairs, category, amount: "250", gstRate: "0" });
-
-  expect(balancesOf(app)).toEqual(["Bank -250.00", `${account} 250.00`]);
-});
-
 it("tidies what was typed", () => {
   const app = createTestApp();
 

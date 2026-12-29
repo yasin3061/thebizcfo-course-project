@@ -1,26 +1,18 @@
 // The posting rules: which accounts each document debits and credits.
 import { accountCodes } from "./account";
 import { calculateExpense, type Expense, type ExpenseCategory } from "./expense";
-import type { Totals } from "./gst";
+import { calculateTotals } from "./gst";
+import type { PaidInvoice, SentInvoice } from "./invoice";
 import { createJournalEntry, credit, debit, type JournalEntry } from "./journal-entry";
 import type { Money } from "./money";
 
-export interface InvoicePosting {
-  readonly invoiceId: number;
-  readonly invoiceNumber: string;
-  readonly customerName: string;
-  /** The issue date for a sent invoice, the day the money came in for a payment. */
-  readonly date: string;
-  readonly totals: Totals;
-}
-
 /** Sending an invoice: the customer owes us the total, which is our sale plus the tax on it. */
-export function postSentInvoice(invoice: InvoicePosting): JournalEntry {
-  const { subtotal, cgst, sgst, total } = invoice.totals;
+export function postSentInvoice(invoice: SentInvoice): JournalEntry {
+  const { subtotal, cgst, sgst, total } = calculateTotals(invoice.lines);
   return createJournalEntry({
-    date: invoice.date,
-    description: `Invoice ${invoice.invoiceNumber} to ${invoice.customerName}`,
-    source: { type: "invoice", id: invoice.invoiceId },
+    date: invoice.issueDate,
+    description: `Invoice ${invoice.number} to ${invoice.billTo.name}`,
+    source: { type: "invoice", id: invoice.id },
     lines: [
       debit(accountCodes.accountsReceivable, total),
       credit(accountCodes.sales, subtotal),
@@ -31,12 +23,12 @@ export function postSentInvoice(invoice: InvoicePosting): JournalEntry {
 }
 
 /** An invoice being paid: the money is in the bank, and the customer no longer owes it. */
-export function postPaidInvoice(invoice: InvoicePosting): JournalEntry {
-  const { total } = invoice.totals;
+export function postPaidInvoice(invoice: PaidInvoice): JournalEntry {
+  const { total } = calculateTotals(invoice.lines);
   return createJournalEntry({
-    date: invoice.date,
-    description: `Payment for ${invoice.invoiceNumber} from ${invoice.customerName}`,
-    source: { type: "payment", id: invoice.invoiceId },
+    date: invoice.paidOn,
+    description: `Payment for ${invoice.number} from ${invoice.billTo.name}`,
+    source: { type: "payment", id: invoice.id },
     lines: [debit(accountCodes.bank, total), credit(accountCodes.accountsReceivable, total)],
   });
 }

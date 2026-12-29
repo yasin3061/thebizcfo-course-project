@@ -1,6 +1,6 @@
 import { isDate } from "./dates";
 import { ValidationError } from "./errors";
-import { calculateLine, isGstRate, type GstRate, type LineAmounts } from "./gst";
+import { calculateLine, GST_RATE_PROBLEM, isGstRate, type GstRate, type LineAmounts } from "./gst";
 import { isPrice, Money } from "./money";
 
 /** What an expense can be for. Each category has its own account in the chart of accounts. */
@@ -58,7 +58,7 @@ export function checkExpense(typed: TypedExpense, today: string): ExpenseDetails
   if (!isPrice(amount) || Money.of(amount).isZero()) {
     problems.amount = "Enter an amount above 0, like 1500 or 1500.50, without commas.";
   }
-  if (!isGstRate(gstRate)) problems.gstRate = "Choose a GST rate: 0, 5, 12, 18 or 28.";
+  if (!isGstRate(gstRate)) problems.gstRate = GST_RATE_PROBLEM;
   // Checking the two lists again tells TypeScript that these are the values we know.
   if (Object.keys(problems).length > 0 || !isExpenseCategory(category) || !isGstRate(gstRate)) {
     throw new ValidationError(problems);

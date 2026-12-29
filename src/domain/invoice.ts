@@ -1,7 +1,7 @@
-import type { Customer } from "./customer";
+import type { Customer, CustomerDetails } from "./customer";
 import { addDays, isDate } from "./dates";
 import { ValidationError } from "./errors";
-import { calculateTotals, isGstRate, type LineInput } from "./gst";
+import { GST_RATE_PROBLEM, isGstRate, type LineInput } from "./gst";
 import { isPrice } from "./money";
 
 /** The life of an invoice, in order. Only a draft can be edited or deleted. */
@@ -21,13 +21,31 @@ export interface InvoiceDraft {
   readonly lines: readonly InvoiceLine[];
 }
 
-export interface Invoice extends InvoiceDraft {
+export interface DraftInvoice extends InvoiceDraft {
   readonly id: number;
-  readonly status: InvoiceStatus;
-  /** Like "INV-0001". A draft has none. */
-  readonly number: string | null;
-  readonly paidOn: string | null;
+  readonly status: "draft";
+  readonly number: null;
+  readonly billTo: null;
+  readonly paidOn: null;
 }
+
+export interface SentInvoice extends InvoiceDraft {
+  readonly id: number;
+  readonly status: "sent";
+  /** Like "INV-0001". */
+  readonly number: string;
+  /** The customer's details as they were when the invoice was sent. */
+  readonly billTo: CustomerDetails;
+  readonly paidOn: null;
+}
+
+export interface PaidInvoice extends Omit<SentInvoice, "status" | "paidOn"> {
+  readonly status: "paid";
+  readonly paidOn: string;
+}
+
+/** `invoice-transitions.ts` has the steps from each kind to the next. */
+export type Invoice = DraftInvoice | SentInvoice | PaidInvoice;
 
 /** A line as typed on the form, before it is checked. */
 export type TypedInvoiceLine = { readonly [Field in keyof InvoiceLine]: string };
@@ -94,7 +112,7 @@ export function checkInvoiceDraft(
     if (isGstRate(gstRate)) {
       lines.push({ description, quantity, unitPrice, discountPercent, gstRate });
     } else {
-      problem("gstRate", "Choose a GST rate: 0, 5, 12, 18 or 28.");
+      problem("gstRate", GST_RATE_PROBLEM);
     }
   });
   if (Object.keys(problems).length > 0) throw new ValidationError(problems);
@@ -103,60 +121,8 @@ export function checkInvoiceDraft(
 }
 
 /** @throws ValidationError when the invoice has been sent, which locks it. */
-export function requireDraft(invoice: Invoice): void {
+export function requireDraft(invoice: Invoice): asserts invoice is DraftInvoice {
   if (invoice.status !== "draft") {
     throw new ValidationError({ status: "This invoice has been sent, so it can't be changed." });
-  }
-}
-
-/** An invoice's number from its place in the order of sending: 42 gives "INV-0042". */
-export function invoiceNumber(place: number): string {
-  return `INV-${String(place).padStart(4, "0")}`;
-}
-
-/**
- * Checks that an invoice can be sent. Its issue date is the date of the sale in the books, so it
- * can't be after `today`.
- * @throws ValidationError when it was already sent, is dated after today, or has nothing to charge for.
- */
-export function requireSendable(invoice: Invoice, today: string): void {
-  requireDraft(invoice);
-  if (invoice.issueDate > today) {
-    throw new ValidationError({
-      issueDate:
-        "Change the issue date to today's date or an earlier one before sending this invoice.",
-    });
-  }
-  if (invoice.lines.length === 0) {
-    throw new ValidationError({ lines: "Add at least one line before sending this invoice." });
-  }
-  if (calculateTotals(invoice.lines).total.isZero()) {
-    throw new ValidationError({
-      lines: "An invoice must come to more than ₹0.00 before it can be sent.",
-    });
-  }
-}
-
-/**
- * Checks that a sent invoice can be marked paid on this date.
- * @throws ValidationError when it was never sent or is already paid, or the date can't be right.
- */
-export function requirePayable(
-  invoice: Invoice,
-  paidOn: string,
-  today: string,
-): asserts invoice is Invoice & { readonly number: string } {
-  if (invoice.status === "draft") {
-    throw new ValidationError({ status: "Send this invoice before marking it paid." });
-  }
-  if (invoice.status === "paid") {
-    throw new ValidationError({ status: "This invoice is already paid." });
-  }
-  if (!isDate(paidOn)) throw new ValidationError({ paidOn: "Enter the date the money came in." });
-  if (paidOn < invoice.issueDate) {
-    throw new ValidationError({ paidOn: "Enter a date on or after the issue date." });
-  }
-  if (paidOn > today) {
-    throw new ValidationError({ paidOn: "Enter today's date or an earlier one." });
   }
 }

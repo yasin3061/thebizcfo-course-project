@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { FormProblem } from "@/app/_components/form-problem";
 import { TextField } from "@/app/_components/text-field";
 import type { CustomerFormState, CustomerFormValues } from "./actions";
 
@@ -18,6 +19,7 @@ export function CustomerForm({ action, values: savedValues, cancelHref }: Custom
   });
   return (
     <form action={submit}>
+      <FormProblem problem={problems.status} />
       <TextField name="name" label="Name" value={values.name} problem={problems.name} />
       <TextField name="email" label="Email" value={values.email} problem={problems.email} />
       <TextField name="phone" label="Phone" value={values.phone} problem={problems.phone} />

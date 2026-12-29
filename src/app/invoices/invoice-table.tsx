@@ -22,7 +22,7 @@ export function InvoiceTable({ invoices }: { readonly invoices: readonly Invoice
             <td>
               <Link href={`/invoices/${invoice.id}`}>{invoice.number ?? "Draft"}</Link>
             </td>
-            <td>{invoice.customer.name}</td>
+            <td>{invoice.billTo.name}</td>
             <td className="date">{formatDate(invoice.issueDate)}</td>
             <td className="date">{formatDate(invoice.dueDate)}</td>
             <td>{statusLabels[invoice.status]}</td>

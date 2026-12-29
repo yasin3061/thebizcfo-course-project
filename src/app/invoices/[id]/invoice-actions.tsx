@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState, type FormEvent } from "react";
 import { Field } from "@/app/_components/field";
+import { FormProblem } from "@/app/_components/form-problem";
 import { deleteInvoiceAction, markPaidAction, sendInvoiceAction } from "@/app/invoices/actions";
 
 /** What can be done with a draft: send it, edit it or delete it. */
@@ -37,11 +38,7 @@ export function DraftActions({ id }: { readonly id: number }) {
         </form>
       </div>
       <p className="hint">Sending gives the invoice its number and locks it.</p>
-      {problem && (
-        <p className="problem" role="alert">
-          {problem}
-        </p>
-      )}
+      <FormProblem problem={problem} />
     </>
   );
 }

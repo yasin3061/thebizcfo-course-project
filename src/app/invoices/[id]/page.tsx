@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { loadOrNotFound } from "@/app/_components/load-or-not-found";
+import { loadOrNotFound } from "@/app/_components/use-case-outcome";
 import { getApp } from "@/app/_composition/app";
 import { statusLabels } from "@/app/invoices/status-label";
 import { getInvoice } from "@/application/use-cases/get-invoice";
@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: PageProps<"/invoices/[id]">):
 
 export default async function InvoicePage({ params }: PageProps<"/invoices/[id]">) {
   const invoice = loadOrNotFound((await params).id, getInvoice);
-  const { id, customer, lines, totals } = invoice;
+  const { id, customerId, billTo, lines, totals } = invoice;
   return (
     <>
       <h1>Invoice</h1>
@@ -32,12 +32,12 @@ export default async function InvoicePage({ params }: PageProps<"/invoices/[id]"
         <section>
           <h2>To</h2>
           <p>
-            <Link href={`/customers/${customer.id}`}>{customer.name}</Link>
+            <Link href={`/customers/${customerId}`}>{billTo.name}</Link>
           </p>
-          <p className="address">{customer.address}</p>
-          <p>{customer.email}</p>
-          <p>{customer.phone}</p>
-          <p>GSTIN: {customer.gstin ?? "None"}</p>
+          <p className="address">{billTo.address}</p>
+          <p>{billTo.email}</p>
+          <p>{billTo.phone}</p>
+          <p>GSTIN: {billTo.gstin ?? "None"}</p>
         </section>
         <dl className="details">
           <dt>Number</dt>

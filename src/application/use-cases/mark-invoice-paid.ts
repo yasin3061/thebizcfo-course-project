@@ -1,8 +1,6 @@
 import type { AppContext } from "@/application/app-context";
-import { findCustomer, findInvoice } from "@/application/find";
-import { calculateTotals } from "@/domain/gst";
-import { requirePayable } from "@/domain/invoice";
-import { postPaidInvoice } from "@/domain/posting";
+import { findInvoice } from "@/application/find";
+import { pay } from "@/domain/invoice-transitions";
 
 /**
  * Records that a sent invoice was paid in full on a date, and posts it to the ledger, all in one
@@ -12,18 +10,9 @@ import { postPaidInvoice } from "@/domain/posting";
  */
 export function markInvoicePaid(app: AppContext, id: number, paidOn: string): void {
   app.transactions.run((repositories) => {
-    const { invoices, journal } = repositories;
-    const invoice = findInvoice(repositories, id);
-    requirePayable(invoice, paidOn, app.clock.today());
-    invoices.save({ ...invoice, status: "paid", paidOn });
-    journal.add(
-      postPaidInvoice({
-        invoiceId: id,
-        invoiceNumber: invoice.number,
-        customerName: findCustomer(repositories, invoice.customerId).name,
-        date: paidOn,
-        totals: calculateTotals(invoice.lines),
-      }),
-    );
+    const sent = findInvoice(repositories, id);
+    const { invoice, entry } = pay(sent, paidOn, app.clock.today());
+    repositories.invoices.save(invoice);
+    repositories.journal.add(entry);
   });
 }

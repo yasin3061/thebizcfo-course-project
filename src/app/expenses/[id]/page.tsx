@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { loadOrNotFound } from "@/app/_components/load-or-not-found";
+import { loadOrNotFound } from "@/app/_components/use-case-outcome";
 import { getExpense } from "@/application/use-cases/get-expense";
 import { formatDate } from "@/domain/dates";
 

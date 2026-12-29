@@ -29,6 +29,11 @@ export const invoices = sqliteTable("invoices", {
   dueDate: text("due_date").notNull(),
   status: text().$type<InvoiceStatus>().notNull(),
   paidOn: text("paid_on"),
+  billToName: text("bill_to_name"),
+  billToEmail: text("bill_to_email"),
+  billToPhone: text("bill_to_phone"),
+  billToAddress: text("bill_to_address"),
+  billToGstin: text("bill_to_gstin"),
 });
 
 export const invoiceLines = sqliteTable("invoice_lines", {

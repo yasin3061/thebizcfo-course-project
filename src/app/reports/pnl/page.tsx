@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { z } from "zod";
 import { PeriodForm } from "@/app/_components/period-form";
-import { resultOrProblems } from "@/app/_components/result-or-problems";
+import { resultOrProblems } from "@/app/_components/use-case-outcome";
 import { getApp } from "@/app/_composition/app";
 import { getProfitAndLoss, type ProfitAndLoss } from "@/application/use-cases/get-profit-and-loss";
 import type { AccountBalance } from "@/domain/account";

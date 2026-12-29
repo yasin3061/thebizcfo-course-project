@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { resultOrProblems } from "@/app/_components/result-or-problems";
+import { resultOrProblems } from "@/app/_components/use-case-outcome";
 import { getApp } from "@/app/_composition/app";
 import { recordExpense } from "@/application/use-cases/record-expense";
 import type { Problems } from "@/domain/errors";

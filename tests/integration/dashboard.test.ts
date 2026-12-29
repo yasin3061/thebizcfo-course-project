@@ -75,7 +75,7 @@ it("lists the 5 most recent invoices and expenses, newest first", () => {
   const newest = ["2026-01-07", "2026-01-06", "2026-01-05", "2026-01-03", "2026-01-02"];
   expect(recentInvoices.map((invoice) => invoice.issueDate)).toEqual(newest);
   expect(recentExpenses.map((expense) => expense.date)).toEqual(newest);
-  expect(recentInvoices[0]?.customer.name).toBe("Sharma Traders");
+  expect(recentInvoices[0]?.billTo.name).toBe("Sharma Traders");
   expect(recentInvoices[0]?.totals.total.toString()).toBe("11800.00");
   expect(recentExpenses[0]?.amounts.total.toString()).toBe("5899.42");
 });

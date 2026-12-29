@@ -105,8 +105,8 @@ describe.each(days)("on %s", (today) => {
 
     expect(new Set(lines.map((line) => line.gstRate))).toEqual(new Set(GST_RATES));
     expect(new Set(lines.map((line) => line.discountPercent)).size).toBeGreaterThanOrEqual(3);
-    expect(new Set(invoices.map((invoice) => invoice.customer.id)).size).toBe(8);
-    const sharma = invoices.filter((invoice) => invoice.customer.name === "Sharma Traders");
+    expect(new Set(invoices.map((invoice) => invoice.customerId)).size).toBe(8);
+    const sharma = invoices.filter((invoice) => invoice.billTo.name === "Sharma Traders");
     expect(sharma.length).toBeGreaterThanOrEqual(5);
   });
 

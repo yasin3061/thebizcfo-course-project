@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { z } from "zod";
 import { amountOrBlank } from "@/app/_components/amount-or-blank";
 import { Field } from "@/app/_components/field";
-import { resultOrProblems } from "@/app/_components/result-or-problems";
+import { resultOrProblems } from "@/app/_components/use-case-outcome";
 import { getApp } from "@/app/_composition/app";
 import { getAccountBalances } from "@/application/use-cases/get-account-balances";
 import { formatDate } from "@/domain/dates";

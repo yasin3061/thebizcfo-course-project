@@ -32,8 +32,8 @@ function appWithInvoices() {
 }
 
 const summary = (invoices: ReturnType<typeof listInvoices>) =>
-  invoices.map(({ number, status, customer, issueDate, totals }) =>
-    [issueDate, number ?? "Draft", status, customer.name, totals.total].join(" | "),
+  invoices.map(({ number, status, billTo, issueDate, totals }) =>
+    [issueDate, number ?? "Draft", status, billTo.name, totals.total].join(" | "),
   );
 
 it("lists every invoice with its customer and total, newest first", () => {

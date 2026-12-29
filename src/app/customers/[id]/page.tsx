@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { loadOrNotFound } from "@/app/_components/load-or-not-found";
+import { loadOrNotFound } from "@/app/_components/use-case-outcome";
 import { InvoiceTable } from "@/app/invoices/invoice-table";
 import { getCustomer } from "@/application/use-cases/get-customer";
 
